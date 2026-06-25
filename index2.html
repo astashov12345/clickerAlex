@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кликер с перерождениями</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .stats {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .clicks {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .info {
+            font-size: 16px;
+            color: #666;
+            margin: 5px 0;
+        }
+
+        .click-button {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 30px auto;
+            display: block;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .click-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+
+        .click-button:active {
+            transform: scale(0.95);
+        }
+
+        .upgrades {
+            margin-top: 30px;
+        }
+
+        .upgrade-button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .upgrade-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .upgrade-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .rebirth-button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .rebirth-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .rebirth-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #764ba2;
+            margin: 20px 0 10px 0;
+            text-align: center;
+        }
+
+        .titles {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .title {
+            display: inline-block;
+            padding: 5px 10px;
+            margin: 5px;
+            border-radius: 5px;
+            background: #667eea;
+            color: white;
+            font-size: 14px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .click-animation {
+            animation: pulse 0.1s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="stats">
+            <div class="clicks" id="clicks">0</div>
+            <div class="info">Кликов: <span id="clickPower">1</span> за клик</div>
+            <div class="info">Автокликов: <span id="autoClicks">0</span>/сек</div>
+            <div class="info">Перерождений: <span id="rebirths">0</span></div>
+            <div class="info">Множитель: x<span id="multiplier">1</span></div>
+        </div>
+
+        <button class="click-button" id="clickButton">КЛИК</button>
+
+        <div class="section-title">Улучшения</div>
+        <div class="upgrades">
+            <button class="upgrade-button" id="upgradeClick">
+                Улучшить клик (+1)<br>
+                Цена: <span id="upgradeCost">10</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeAutoClick">
+                Автоклик (+1/сек)<br>
+                Цена: <span id="autoClickCost">50</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeDoubleClick">
+                Двойной клик (x2)<br>
+                Цена: <span id="doubleClickCost">100</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeTripleClick">
+                Тройной клик (x3)<br>
+                Цена: <span id="tripleClickCost">500</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeMegaClick">
+                Мега клик (x5)<br>
+                Цена: <span id="megaClickCost">1000</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeSuperAutoClick">
+                Супер автоклик (+5/сек)<br>
+                Цена: <span id="superAutoClickCost">200</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeUltraClick">
+                Ультра клик (x10)<br>
+                Цена: <span id="ultraClickCost">5000</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeHyperAutoClick">
+                Гипер автоклик (+10/сек)<br>
+                Цена: <span id="hyperAutoClickCost">1000</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeGodClick">
+                Божественный клик (x20)<br>
+                Цена: <span id="godClickCost">10000</span> кликов
+            </button>
+            <button class="upgrade-button" id="upgradeDivineAutoClick">
+                Божественный автоклик (+20/сек)<br>
+                Цена: <span id="divineAutoClickCost">2000</span> кликов
+            </button>
+        </div>
+
+        <div class="section-title">Перерождение</div>
+        <button class="rebirth-button" id="rebirthButton">
+            Перерождение (нужно 1000 кликов)<br>
+            +1 к множителю
+        </button>
+
+        <div class="section-title">Титулы</div>
+        <div class="titles" id="titles"></div>
+    </div>
+
+    <script>
+        let clicks = 0;
+        let clickPower = 1;
+        let autoClicks = 0;
+        let rebirths = 0;
+        let multiplier = 1;
+        let upgradeCost = 10;
+        let autoClickCost = 50;
+        let doubleClickCost = 100;
+        let tripleClickCost = 500;
+        let megaClickCost = 1000;
+        let superAutoClickCost = 200;
+        let ultraClickCost = 5000;
+        let hyperAutoClickCost = 1000;
+        let godClickCost = 10000;
+        let divineAutoClickCost = 2000;
+
+        function loadGame() {
+            const saved = localStorage.getItem('clickerGame');
+            if (saved) {
+                const data = JSON.parse(saved);
+                clicks = data.clicks || 0;
+                clickPower = data.clickPower || 1;
+                autoClicks = data.autoClicks || 0;
+                rebirths = data.rebirths || 0;
+                multiplier = data.multiplier || 1;
+                upgradeCost = data.upgradeCost || 10;
+                autoClickCost = data.autoClickCost || 50;
+                doubleClickCost = data.doubleClickCost || 100;
+                tripleClickCost = data.tripleClickCost || 500;
+                megaClickCost = data.megaClickCost || 1000;
+                superAutoClickCost = data.superAutoClickCost || 200;
+                ultraClickCost = data.ultraClickCost || 5000;
+                hyperAutoClickCost = data.hyperAutoClickCost || 1000;
+                godClickCost = data.godClickCost || 10000;
+                divineAutoClickCost = data.divineAutoClickCost || 2000;
+            }
+        }
+
+        function saveGame() {
+            const data = {
+                clicks,
+                clickPower,
+                autoClicks,
+                rebirths,
+                multiplier,
+                upgradeCost,
+                autoClickCost,
+                doubleClickCost,
+                tripleClickCost,
+                megaClickCost,
+                superAutoClickCost,
+                ultraClickCost,
+                hyperAutoClickCost,
+                godClickCost,
+                divineAutoClickCost
+            };
+            localStorage.setItem('clickerGame', JSON.stringify(data));
+        }
+
+        function updateUI() {
+            document.getElementById('clicks').textContent = Math.floor(clicks);
+            document.getElementById('clickPower').textContent = clickPower * multiplier;
+            document.getElementById('autoClicks').textContent = autoClicks * multiplier;
+            document.getElementById('rebirths').textContent = rebirths;
+            document.getElementById('multiplier').textContent = multiplier;
+            document.getElementById('upgradeCost').textContent = Math.floor(upgradeCost);
+            document.getElementById('autoClickCost').textContent = Math.floor(autoClickCost);
+            document.getElementById('doubleClickCost').textContent = Math.floor(doubleClickCost);
+            document.getElementById('tripleClickCost').textContent = Math.floor(tripleClickCost);
+            document.getElementById('megaClickCost').textContent = Math.floor(megaClickCost);
+            document.getElementById('superAutoClickCost').textContent = Math.floor(superAutoClickCost);
+            document.getElementById('ultraClickCost').textContent = Math.floor(ultraClickCost);
+            document.getElementById('hyperAutoClickCost').textContent = Math.floor(hyperAutoClickCost);
+            document.getElementById('godClickCost').textContent = Math.floor(godClickCost);
+            document.getElementById('divineAutoClickCost').textContent = Math.floor(divineAutoClickCost);
+            
+            document.getElementById('upgradeClick').disabled = clicks < upgradeCost;
+            document.getElementById('upgradeAutoClick').disabled = clicks < autoClickCost;
+            document.getElementById('upgradeDoubleClick').disabled = clicks < doubleClickCost;
+            document.getElementById('upgradeTripleClick').disabled = clicks < tripleClickCost;
+            document.getElementById('upgradeMegaClick').disabled = clicks < megaClickCost;
+            document.getElementById('upgradeSuperAutoClick').disabled = clicks < superAutoClickCost;
+            document.getElementById('upgradeUltraClick').disabled = clicks < ultraClickCost;
+            document.getElementById('upgradeHyperAutoClick').disabled = clicks < hyperAutoClickCost;
+            document.getElementById('upgradeGodClick').disabled = clicks < godClickCost;
+            document.getElementById('upgradeDivineAutoClick').disabled = clicks < divineAutoClickCost;
+            document.getElementById('rebirthButton').disabled = clicks < 1000;
+            
+            updateTitles();
+        }
+
+        function updateTitles() {
+            const titlesContainer = document.getElementById('titles');
+            titlesContainer.innerHTML = '';
+            
+            if (rebirths >= 1) {
+                addTitle(titlesContainer, 'Новичок');
+            }
+            if (rebirths >= 5) {
+                addTitle(titlesContainer, 'Опытный');
+            }
+            if (rebirths >= 10) {
+                addTitle(titlesContainer, 'Мастер');
+            }
+            if (rebirths >= 20) {
+                addTitle(titlesContainer, 'Эксперт');
+            }
+            if (rebirths >= 50) {
+                addTitle(titlesContainer, 'Легенда');
+            }
+            if (rebirths >= 100) {
+                addTitle(titlesContainer, 'Бог кликов');
+            }
+        }
+
+        function addTitle(container, titleText) {
+            const titleElement = document.createElement('div');
+            titleElement.className = 'title';
+            titleElement.textContent = titleText;
+            container.appendChild(titleElement);
+        }
+
+        document.getElementById('clickButton').addEventListener('click', () => {
+            clicks += clickPower * multiplier;
+            const button = document.getElementById('clickButton');
+            button.classList.add('click-animation');
+            setTimeout(() => button.classList.remove('click-animation'), 100);
+            updateUI();
+            saveGame();
+        });
+
+        document.getElementById('upgradeClick').addEventListener('click', () => {
+            if (clicks >= upgradeCost) {
+                clicks -= upgradeCost;
+                clickPower++;
+                upgradeCost = Math.floor(upgradeCost * 1.5);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeAutoClick').addEventListener('click', () => {
+            if (clicks >= autoClickCost) {
+                clicks -= autoClickCost;
+                autoClicks++;
+                autoClickCost = Math.floor(autoClickCost * 1.5);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeDoubleClick').addEventListener('click', () => {
+            if (clicks >= doubleClickCost) {
+                clicks -= doubleClickCost;
+                clickPower *= 2;
+                doubleClickCost = Math.floor(doubleClickCost * 2);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeTripleClick').addEventListener('click', () => {
+            if (clicks >= tripleClickCost) {
+                clicks -= tripleClickCost;
+                clickPower *= 3;
+                tripleClickCost = Math.floor(tripleClickCost * 2);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeMegaClick').addEventListener('click', () => {
+            if (clicks >= megaClickCost) {
+                clicks -= megaClickCost;
+                clickPower *= 5;
+                megaClickCost = Math.floor(megaClickCost * 2);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeSuperAutoClick').addEventListener('click', () => {
+            if (clicks >= superAutoClickCost) {
+                clicks -= superAutoClickCost;
+                autoClicks += 5;
+                superAutoClickCost = Math.floor(superAutoClickCost * 1.5);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeUltraClick').addEventListener('click', () => {
+            if (clicks >= ultraClickCost) {
+                clicks -= ultraClickCost;
+                clickPower *= 10;
+                ultraClickCost = Math.floor(ultraClickCost * 2);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeHyperAutoClick').addEventListener('click', () => {
+            if (clicks >= hyperAutoClickCost) {
+                clicks -= hyperAutoClickCost;
+                autoClicks += 10;
+                hyperAutoClickCost = Math.floor(hyperAutoClickCost * 1.5);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeGodClick').addEventListener('click', () => {
+            if (clicks >= godClickCost) {
+                clicks -= godClickCost;
+                clickPower *= 20;
+                godClickCost = Math.floor(godClickCost * 2);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('upgradeDivineAutoClick').addEventListener('click', () => {
+            if (clicks >= divineAutoClickCost) {
+                clicks -= divineAutoClickCost;
+                autoClicks += 20;
+                divineAutoClickCost = Math.floor(divineAutoClickCost * 1.5);
+                updateUI();
+                saveGame();
+            }
+        });
+
+        document.getElementById('rebirthButton').addEventListener('click', () => {
+            if (clicks >= 1000) {
+                clicks = 0;
+                clickPower = 1;
+                autoClicks = 0;
+                upgradeCost = 10;
+                autoClickCost = 50;
+                doubleClickCost = 100;
+                tripleClickCost = 500;
+                megaClickCost = 1000;
+                superAutoClickCost = 200;
+                ultraClickCost = 5000;
+                hyperAutoClickCost = 1000;
+                godClickCost = 10000;
+                divineAutoClickCost = 2000;
+                rebirths++;
+                multiplier = 1 + rebirths;
+                updateUI();
+                saveGame();
+            }
+        });
+
+        // Автоклик каждую секунду
+        setInterval(() => {
+            if (autoClicks > 0) {
+                clicks += autoClicks * multiplier;
+                updateUI();
+                saveGame();
+            }
+        }, 1000);
+
+        loadGame();
+        updateUI();
+    </script>
+</body>
+</html>
